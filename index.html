@@ -130,7 +130,7 @@ const TOKEN   = "0x8baf3fe97cbffa5c4055b77a71de4194c55a8121";
 const SEADROP = "0x00005EA00Ac477B1030CE78506496e8C2dE24bf5";
 const FEE_RECIPIENT = "0x0000a26b00c1F0DF003000390027140000fAa719";
 const RPCS = ["https://base.drpc.org", "https://mainnet.base.org"];
-const SEL = { drop: "0xbc6a629c", mint: "0x161ac21f", supply: "0x18160ddd" };
+const SEL = { drop: "0xbc6a629c", mint: "0x161ac21f", supply: "0xa2309ff8" };
 
 let drop = null, account = null, qty = 1;
 const $ = id => document.getElementById(id);
@@ -151,6 +151,7 @@ async function ethCall(to, data, extra) {
           params:[ Object.assign({ to, data }, extra||{}), "latest" ] }) });
       const j = await r.json();
       if (j.error) throw new Error(j.error.message || "rpc error");
+      if (!j.result || j.result === "0x") throw new Error("empty result");
       return j.result;
     } catch (e) { lastErr = e; }
   }
@@ -161,12 +162,14 @@ async function loadDrop() {
   const h = res.slice(2);
   const w = i => word(h.slice(i*64, i*64+64));
   drop = { price: w(0), start: w(1), end: w(2), max: w(3), feeBps: w(4) };
-  const minted = word((await ethCall(TOKEN, SEL.supply)).slice(2));
   $("st-price").textContent = fmtEth(drop.price) + " ETH";
-  $("st-minted").textContent = minted.toString() + " of 444";
   $("st-max").textContent = drop.max.toString() + " per wallet";
   const now = BigInt(Math.floor(Date.now()/1000));
   $("st-window").textContent = (now >= drop.start && now <= drop.end) ? "open now" : "not open";
+  try {
+    const minted = word((await ethCall(TOKEN, SEL.supply)).slice(2));
+    $("st-minted").textContent = minted.toString() + " of 444";
+  } catch (e) { $("st-minted").textContent = "could not read \u2014 refresh"; }
 }
 function mintData(q) {
   return SEL.mint + addrWord(TOKEN) + addrWord(FEE_RECIPIENT) + addrWord("0x0000000000000000000000000000000000000000") + uintWord(q);
