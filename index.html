@@ -125,110 +125,107 @@
 </footer>
 <div class="hazard"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.min.js"></script>
 <script>
 const TOKEN   = "0x8baf3fe97cbffa5c4055b77a71de4194c55a8121";
 const SEADROP = "0x00005EA00Ac477B1030CE78506496e8C2dE24bf5";
 const FEE_RECIPIENT = "0x0000a26b00c1F0DF003000390027140000fAa719";
 const RPCS = ["https://base.drpc.org", "https://mainnet.base.org"];
-const BASE_CHAIN_ID = 8453;
-
-const seadropAbi = [
-  "function getPublicDrop(address nftContract) view returns (tuple(uint80 mintPrice, uint64 startTime, uint64 endTime, uint40 maxTotalMintableByWallet, uint16 feeBps, bool restrictFeeRecipients) publicDrop)",
-  "function mintPublic(address nftContract, address feeRecipient, address minterIfNotPayer, uint256 quantity) payable"
-];
-const tokenAbi = ["function totalSupply() view returns (uint256)"];
+const SEL = { drop: "0xbc6a629c", mint: "0x161ac21f", supply: "0x18160ddd" };
 
 let drop = null, account = null, qty = 1;
-
 const $ = id => document.getElementById(id);
-const fmtEth = wei => ethers.formatEther(wei);
-
-async function readChain(fn) {
+const word = hex => BigInt("0x" + hex);
+const addrWord = a => a.toLowerCase().replace("0x","").padStart(64,"0");
+const uintWord = n => BigInt(n).toString(16).padStart(64,"0");
+function fmtEth(wei) {
+  const s = wei.toString().padStart(19,"0");
+  const whole = s.slice(0,-18), frac = s.slice(-18).replace(/0+$/,"");
+  return frac ? whole + "." + frac : whole;
+}
+async function ethCall(to, data, extra) {
   let lastErr = null;
   for (const url of RPCS) {
-    try { return await fn(new ethers.JsonRpcProvider(url)); }
-    catch (e) { lastErr = e; }
+    try {
+      const r = await fetch(url, { method:"POST", headers:{"content-type":"application/json"},
+        body: JSON.stringify({ jsonrpc:"2.0", id:1, method:"eth_call",
+          params:[ Object.assign({ to, data }, extra||{}), "latest" ] }) });
+      const j = await r.json();
+      if (j.error) throw new Error(j.error.message || "rpc error");
+      return j.result;
+    } catch (e) { lastErr = e; }
   }
   throw lastErr;
 }
-
 async function loadDrop() {
-  drop = await readChain(p => new ethers.Contract(SEADROP, seadropAbi, p).getPublicDrop(TOKEN));
-  const minted = await readChain(p => new ethers.Contract(TOKEN, tokenAbi, p).totalSupply());
-  $("st-price").textContent = fmtEth(drop.mintPrice) + " ETH";
+  const res = await ethCall(SEADROP, SEL.drop + addrWord(TOKEN));
+  const h = res.slice(2);
+  const w = i => word(h.slice(i*64, i*64+64));
+  drop = { price: w(0), start: w(1), end: w(2), max: w(3), feeBps: w(4) };
+  const minted = word((await ethCall(TOKEN, SEL.supply)).slice(2));
+  $("st-price").textContent = fmtEth(drop.price) + " ETH";
   $("st-minted").textContent = minted.toString() + " of 444";
-  $("st-max").textContent = drop.maxTotalMintableByWallet.toString() + " per wallet";
-  const now = Math.floor(Date.now()/1000);
-  $("st-window").textContent = (now >= Number(drop.startTime) && now <= Number(drop.endTime)) ? "open now" : "not open";
+  $("st-max").textContent = drop.max.toString() + " per wallet";
+  const now = BigInt(Math.floor(Date.now()/1000));
+  $("st-window").textContent = (now >= drop.start && now <= drop.end) ? "open now" : "not open";
 }
-
+function mintData(q) {
+  return SEL.mint + addrWord(TOKEN) + addrWord(FEE_RECIPIENT) + addrWord("0x0000000000000000000000000000000000000000") + uintWord(q);
+}
 async function simulate() {
   const box = $("sim-box"), btn = $("btn-mint");
   box.className = "sim"; btn.disabled = true;
   if (!account || !drop) { box.textContent = "Connect your wallet and the simulation runs here."; return; }
-  box.textContent = "Running the pre-flight simulation…";
+  box.textContent = "Running the pre-flight simulation\u2026";
   try {
-    const provider = new ethers.BrowserProvider(window.ethereum);
-    const sd = new ethers.Contract(SEADROP, seadropAbi, provider);
-    const value = drop.mintPrice * BigInt(qty);
-    await sd.mintPublic.staticCall(TOKEN, FEE_RECIPIENT, ethers.ZeroAddress, qty, { from: account, value });
+    const value = drop.price * BigInt(qty);
+    await ethCall(SEADROP, mintData(qty), { from: account, value: "0x" + value.toString(16) });
     box.className = "sim ok";
     box.textContent = "Simulation passed. This transaction mints " + qty + " ape" + (qty>1?"s":"") +
-      " to your wallet for exactly " + fmtEth(value) + " ETH, paid to SeaDrop. Nothing else moves — no approvals, no extra transfers.";
+      " to your wallet for exactly " + fmtEth(value) + " ETH, paid to SeaDrop. Nothing else moves \u2014 no approvals, no extra transfers.";
     btn.disabled = false;
-    btn.textContent = "Mint " + qty + " ape" + (qty>1?"s":"") + " — " + fmtEth(value) + " ETH";
+    btn.textContent = "Mint " + qty + " ape" + (qty>1?"s":"") + " \u2014 " + fmtEth(value) + " ETH";
   } catch (e) {
     box.className = "sim bad";
-    box.textContent = "Simulation did not pass — the mint button stays off. The usual causes: not enough ETH on Base in this wallet for the price plus a few cents of network fee, or this wallet already holds the per-wallet limit. Nothing was sent and nothing was charged.";
+    box.textContent = "Simulation did not pass \u2014 the mint button stays off. The usual causes: not enough ETH on Base in this wallet for the price plus a few cents of network fee, or this wallet already holds the per-wallet limit. Nothing was sent and nothing was charged.";
   }
 }
-
 async function connect() {
   if (!window.ethereum) { $("no-wallet").scrollIntoView({behavior:"smooth"}); return; }
-  const provider = new ethers.BrowserProvider(window.ethereum);
-  const net = await provider.getNetwork();
-  if (Number(net.chainId) !== BASE_CHAIN_ID) {
-    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] });
+  const chain = await window.ethereum.request({ method:"eth_chainId" });
+  if (chain !== "0x2105") {
+    await window.ethereum.request({ method:"wallet_switchEthereumChain", params:[{ chainId:"0x2105" }] });
   }
-  const signer = await provider.getSigner();
-  account = await signer.getAddress();
+  const accounts = await window.ethereum.request({ method:"eth_requestAccounts" });
+  account = accounts[0];
   $("who").textContent = account;
   $("connect-box").classList.add("hidden");
   $("mint-box").classList.remove("hidden");
   simulate();
 }
-
 async function mint() {
   const btn = $("btn-mint");
-  btn.disabled = true; btn.textContent = "Confirm in your wallet…";
+  btn.disabled = true; btn.textContent = "Confirm in your wallet\u2026";
   try {
-    const provider = new ethers.BrowserProvider(window.ethereum);
-    const signer = await provider.getSigner();
-    const sd = new ethers.Contract(SEADROP, seadropAbi, signer);
-    const value = drop.mintPrice * BigInt(qty);
-    const tx = await sd.mintPublic(TOKEN, FEE_RECIPIENT, ethers.ZeroAddress, qty, { value });
-    btn.textContent = "Minting — waiting for the chain…";
-    const receipt = await tx.wait();
-    $("tx-link").href = "https://basescan.org/tx/" + receipt.hash;
+    const value = drop.price * BigInt(qty);
+    const hash = await window.ethereum.request({ method:"eth_sendTransaction",
+      params:[{ from: account, to: SEADROP, value: "0x" + value.toString(16), data: mintData(qty) }] });
+    $("tx-link").href = "https://basescan.org/tx/" + hash;
     $("result").classList.remove("hidden");
-    btn.textContent = "Minted";
+    btn.textContent = "Mint sent \u2014 check your wallet";
     loadDrop();
   } catch (e) {
-    btn.textContent = "Mint did not go through — try again";
+    btn.textContent = "Mint did not go through \u2014 try again";
     btn.disabled = false;
     simulate();
   }
 }
-
 $("btn-connect").addEventListener("click", connect);
 $("btn-mint").addEventListener("click", mint);
 $("btn-install").addEventListener("click", () => location.href = "https://pixeldregsz-cmyk.github.io/aped-guide/");
 $("q-minus").addEventListener("click", () => { if (qty > 1) { qty--; $("q-n").textContent = qty; simulate(); } });
-$("q-plus").addEventListener("click", () => { const max = drop ? Number(drop.maxTotalMintableByWallet) : 10; if (qty < max) { qty++; $("q-n").textContent = qty; simulate(); } });
-
+$("q-plus").addEventListener("click", () => { const max = drop ? Number(drop.max) : 10; if (qty < max) { qty++; $("q-n").textContent = qty; simulate(); } });
 if (!window.ethereum) { $("connect-box").classList.add("hidden"); }
-loadDrop().catch(() => { for (const id of ["st-price","st-minted","st-max","st-window"]) $(id).textContent = "could not read — refresh"; });
+loadDrop().catch(() => { for (const id of ["st-price","st-minted","st-max","st-window"]) $(id).textContent = "could not read \u2014 refresh"; });
 </script>
 </body>
 </html>
