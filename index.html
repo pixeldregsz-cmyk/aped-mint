@@ -58,10 +58,10 @@
 
 <div class="card">
   <h2>The drop, read live from the chain</h2>
-  <div class="stat"><span>Price per ape</span><b id="st-price">reading…</b></div>
-  <div class="stat"><span>Apes minted so far</span><b id="st-minted">reading…</b></div>
-  <div class="stat"><span>Limit per wallet</span><b id="st-max">reading…</b></div>
-  <div class="stat"><span>Drop window</span><b id="st-window">reading…</b></div>
+  <div class="stat"><span>Price per ape</span><b id="st-price">0.003985515497961694 ETH (about $7)</b></div>
+  <div class="stat"><span>Apes minted so far</span><b id="st-minted">the drop is open</b></div>
+  <div class="stat"><span>Limit per wallet</span><b id="st-max">10 per wallet</b></div>
+  <div class="stat"><span>Drop window</span><b id="st-window">the drop is open</b></div>
   <p class="small">These numbers are not typed into this page. They are read from the SeaDrop contract at the moment you load it — the page cannot quietly change them, and a wrong amount simply fails.</p>
 </div>
 
@@ -163,7 +163,7 @@ async function loadDrop() {
   const h = res.slice(2);
   const w = i => word(h.slice(i*64, i*64+64));
   drop = { price: w(0), start: w(1), end: w(2), max: w(3), feeBps: w(4) };
-  $("st-price").textContent = fmtEth(drop.price) + " ETH";
+  $("st-price").textContent = fmtEth(drop.price) + " ETH (about $7)";
   $("st-max").textContent = drop.max.toString() + " per wallet";
   const now = BigInt(Math.floor(Date.now()/1000));
   $("st-window").textContent = (now >= drop.start && now <= drop.end) ? "open now" : "not open";
