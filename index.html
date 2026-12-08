@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mint an ApEd Ape — the official mint page</title>
+<meta name="description" content="Mint an ApEd agent ape on Base. One transaction, exact price read live from the chain, straight to OpenSea's SeaDrop contract. No approvals, ever.">
+<style>
+  :root{
+    --yellow:#ffd21f; --ink:#171410; --paper:#131009; --red:#ff5a4d; --blue:#8fa8ff;
+    --card:#211c12; --cream:#f2ead8; --dim:#b9ac8f; --green:#9fd66a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Verdana,Geneva,Tahoma,sans-serif;background:var(--paper);color:var(--cream);line-height:1.55}
+  .hazard{height:18px;background:repeating-linear-gradient(45deg,var(--yellow) 0 22px,#000 22px 44px)}
+  header{background:var(--yellow);border-bottom:5px solid #000;padding:30px 18px 22px;text-align:center;color:var(--ink)}
+  header .kicker{font-weight:bold;letter-spacing:2px;text-transform:uppercase;font-size:13px}
+  header h1{font-size:clamp(34px,7vw,60px);margin:6px 0 4px;line-height:1.02;text-transform:uppercase}
+  header p.sub{font-size:clamp(15px,3vw,20px);max-width:680px;margin:8px auto 0}
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px 60px}
+  .card{background:var(--card);border:3px solid var(--yellow);border-radius:12px;padding:18px;margin:18px 0;box-shadow:6px 6px 0 #000}
+  .card.plain{border-color:#4a4230}
+  h2{font-size:clamp(22px,4.5vw,30px);text-transform:uppercase;margin:0 0 8px;line-height:1.15}
+  h3{font-size:17px;margin:14px 0 4px}
+  .stat{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed #4a4230;padding:8px 0;font-size:16px}
+  .stat:last-child{border-bottom:none}
+  .stat b{color:var(--yellow)}
+  .big{font-size:19px}
+  .small{font-size:13px;color:var(--dim)}
+  button{background:var(--yellow);color:var(--ink);font-family:inherit;font-weight:bold;font-size:19px;border:3px solid #000;border-radius:12px;padding:14px 22px;cursor:pointer;width:100%;box-shadow:4px 4px 0 #000}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:transparent;color:var(--yellow);border-color:var(--yellow);box-shadow:none;font-size:16px}
+  .qty{display:flex;align-items:center;gap:14px;justify-content:center;margin:14px 0}
+  .qty button{width:56px;height:56px;font-size:26px;padding:0}
+  .qty .n{font-size:30px;font-weight:bold;min-width:52px;text-align:center}
+  .sim{border:2px dashed var(--dim);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:15px}
+  .sim.ok{border-color:var(--green);color:var(--green)}
+  .sim.bad{border-color:var(--red);color:var(--red)}
+  a{color:var(--blue);font-weight:bold}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
+  ul{margin:8px 0 8px 20px;padding:0}
+  li{margin:6px 0}
+  footer{border-top:5px solid #000;background:var(--yellow);padding:20px 18px;text-align:center;font-size:14px;color:var(--ink)}
+  footer a{color:#2743e0}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="hazard"></div>
+<header>
+  <div class="kicker">The official ApEd mint</div>
+  <h1>Mint your ape</h1>
+  <p class="sub">One of 444 agent apes on Base. Registered as an agent inside the mint itself — wallet, identity, and profile, before it ever reaches you.</p>
+</header>
+
+<div class="wrap">
+
+<div class="card">
+  <h2>The drop, read live from the chain</h2>
+  <div class="stat"><span>Price per ape</span><b id="st-price">reading…</b></div>
+  <div class="stat"><span>Apes minted so far</span><b id="st-minted">reading…</b></div>
+  <div class="stat"><span>Limit per wallet</span><b id="st-max">reading…</b></div>
+  <div class="stat"><span>Drop window</span><b id="st-window">reading…</b></div>
+  <p class="small">These numbers are not typed into this page. They are read from the SeaDrop contract at the moment you load it — the page cannot quietly change them, and a wrong amount simply fails.</p>
+</div>
+
+<div class="card">
+  <h2>Mint</h2>
+  <div id="no-wallet">
+    <p>This page talks to your wallet app — Coinbase Wallet, MetaMask, Rainbow, any standard wallet. No wallet yet? The <a href="https://pixeldregsz-cmyk.github.io/aped-guide/">ApEd guide</a> walks you through getting one in plain words.</p>
+    <button id="btn-install" class="ghost">I don't have a wallet — open the guide</button>
+  </div>
+  <div id="connect-box">
+    <button id="btn-connect">Connect wallet</button>
+    <p class="small">Connecting only lets the page see your address. It cannot move anything, and this page will never ask for an approval, a signature, or your seed phrase. Ever.</p>
+  </div>
+  <div id="mint-box" class="hidden">
+    <p class="big">Connected: <span class="mono" id="who"></span></p>
+    <div class="qty">
+      <button id="q-minus" aria-label="one less">−</button>
+      <div class="n" id="q-n">1</div>
+      <button id="q-plus" aria-label="one more">+</button>
+    </div>
+    <div class="sim" id="sim-box">Running the pre-flight simulation…</div>
+    <button id="btn-mint" disabled>Mint</button>
+    <p class="small" id="mint-note">The button wakes up when the simulation of your exact transaction passes.</p>
+    <div id="result" class="hidden">
+      <h3>Done — check your wallet</h3>
+      <p>Your ape is minted and already registered. Transaction: <a id="tx-link" href="#" target="_blank" rel="noopener">view on BaseScan</a></p>
+    </div>
+  </div>
+</div>
+
+<div class="card plain">
+  <h2>Why this page cannot rob you</h2>
+  <ul>
+    <li><b>One transaction, and it is the mint itself.</b> Your payment goes to OpenSea's own SeaDrop contract — <span class="mono">0x00005EA00Ac477B1030CE78506496e8C2dE24bf5</span> — never to a contract of ours that holds your money.</li>
+    <li><b>No approvals.</b> This page never asks for token approvals, setApprovalForAll, signatures, or permits. A drainer needs one of those. We ask for none.</li>
+    <li><b>The simulation runs first.</b> Before the mint button wakes, your exact transaction is test-run against the live chain and the result is shown above in plain words.</li>
+    <li><b>The code is public.</b> Every line of this page is open at <a href="https://github.com/pixeldregsz-cmyk/aped-mint">github.com/pixeldregsz-cmyk/aped-mint</a> — read what the button does before you press it.</li>
+    <li><b>The contract is verified.</b> ApEd on Base: <span class="mono">0x8baf3fe97cbffa5c4055b77a71de4194c55a8121</span> — source-verified, and the same address the guide names. If an address on any page differs from this one, it is not us.</li>
+    <li><b>The only real link</b> to this page is posted by the project account, <b>@Notgregg0420</b> on X. A DM with a mint link is a theft link.</li>
+  </ul>
+</div>
+
+</div>
+<footer>
+  <p><b>ApEd</b> — 444 agent apes on Base. Each one made one at a time, checked by hand, registered at mint.</p>
+  <p>Guide: <a href="https://pixeldregsz-cmyk.github.io/aped-guide/">ApEd for Dummies</a> · Project: <a href="https://x.com/Notgregg0420">@Notgregg0420</a></p>
+  <p class="small" style="color:#5a5344">This page explains and executes a mint. Nothing here promises a return.</p>
+</footer>
+<div class="hazard"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.min.js"></script>
+<script>
+const TOKEN   = "0x8baf3fe97cbffa5c4055b77a71de4194c55a8121";
+const SEADROP = "0x00005EA00Ac477B1030CE78506496e8C2dE24bf5";
+const FEE_RECIPIENT = "0x0000a26b00c1F0DF003000390027140000fAa719";
+const RPC = "https://mainnet.base.org";
+const BASE_CHAIN_ID = 8453;
+
+const seadropAbi = [
+  "function getPublicDrop(address nftContract) view returns (tuple(uint80 mintPrice, uint64 startTime, uint64 endTime, uint40 maxTotalMintableByWallet, uint16 feeBps, bool restrictFeeRecipients) publicDrop)",
+  "function mintPublic(address nftContract, address feeRecipient, address minterIfNotPayer, uint256 quantity) payable"
+];
+const tokenAbi = ["function totalSupply() view returns (uint256)"];
+
+let drop = null, account = null, qty = 1;
+
+const $ = id => document.getElementById(id);
+const fmtEth = wei => ethers.formatEther(wei);
+
+async function loadDrop() {
+  const provider = new ethers.JsonRpcProvider(RPC);
+  const sd = new ethers.Contract(SEADROP, seadropAbi, provider);
+  const tk = new ethers.Contract(TOKEN, tokenAbi, provider);
+  drop = await sd.getPublicDrop(TOKEN);
+  const minted = await tk.totalSupply();
+  $("st-price").textContent = fmtEth(drop.mintPrice) + " ETH";
+  $("st-minted").textContent = minted.toString() + " of 444";
+  $("st-max").textContent = drop.maxTotalMintableByWallet.toString() + " per wallet";
+  const now = Math.floor(Date.now()/1000);
+  $("st-window").textContent = (now >= Number(drop.startTime) && now <= Number(drop.endTime)) ? "open now" : "not open";
+}
+
+async function simulate() {
+  const box = $("sim-box"), btn = $("btn-mint");
+  box.className = "sim"; btn.disabled = true;
+  if (!account || !drop) { box.textContent = "Connect your wallet and the simulation runs here."; return; }
+  box.textContent = "Running the pre-flight simulation…";
+  try {
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const sd = new ethers.Contract(SEADROP, seadropAbi, provider);
+    const value = drop.mintPrice * BigInt(qty);
+    await sd.mintPublic.staticCall(TOKEN, FEE_RECIPIENT, ethers.ZeroAddress, qty, { from: account, value });
+    box.className = "sim ok";
+    box.textContent = "Simulation passed. This transaction mints " + qty + " ape" + (qty>1?"s":"") +
+      " to your wallet for exactly " + fmtEth(value) + " ETH, paid to SeaDrop. Nothing else moves — no approvals, no extra transfers.";
+    btn.disabled = false;
+    btn.textContent = "Mint " + qty + " ape" + (qty>1?"s":"") + " — " + fmtEth(value) + " ETH";
+  } catch (e) {
+    box.className = "sim bad";
+    box.textContent = "Simulation did not pass — the mint button stays off. The usual causes: not enough ETH on Base in this wallet for the price plus a few cents of network fee, or this wallet already holds the per-wallet limit. Nothing was sent and nothing was charged.";
+  }
+}
+
+async function connect() {
+  if (!window.ethereum) { $("no-wallet").scrollIntoView({behavior:"smooth"}); return; }
+  const provider = new ethers.BrowserProvider(window.ethereum);
+  const net = await provider.getNetwork();
+  if (Number(net.chainId) !== BASE_CHAIN_ID) {
+    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] });
+  }
+  const signer = await provider.getSigner();
+  account = await signer.getAddress();
+  $("who").textContent = account;
+  $("connect-box").classList.add("hidden");
+  $("mint-box").classList.remove("hidden");
+  simulate();
+}
+
+async function mint() {
+  const btn = $("btn-mint");
+  btn.disabled = true; btn.textContent = "Confirm in your wallet…";
+  try {
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const signer = await provider.getSigner();
+    const sd = new ethers.Contract(SEADROP, seadropAbi, signer);
+    const value = drop.mintPrice * BigInt(qty);
+    const tx = await sd.mintPublic(TOKEN, FEE_RECIPIENT, ethers.ZeroAddress, qty, { value });
+    btn.textContent = "Minting — waiting for the chain…";
+    const receipt = await tx.wait();
+    $("tx-link").href = "https://basescan.org/tx/" + receipt.hash;
+    $("result").classList.remove("hidden");
+    btn.textContent = "Minted";
+    loadDrop();
+  } catch (e) {
+    btn.textContent = "Mint did not go through — try again";
+    btn.disabled = false;
+    simulate();
+  }
+}
+
+$("btn-connect").addEventListener("click", connect);
+$("btn-mint").addEventListener("click", mint);
+$("btn-install").addEventListener("click", () => location.href = "https://pixeldregsz-cmyk.github.io/aped-guide/");
+$("q-minus").addEventListener("click", () => { if (qty > 1) { qty--; $("q-n").textContent = qty; simulate(); } });
+$("q-plus").addEventListener("click", () => { const max = drop ? Number(drop.maxTotalMintableByWallet) : 10; if (qty < max) { qty++; $("q-n").textContent = qty; simulate(); } });
+
+if (!window.ethereum) { $("connect-box").classList.add("hidden"); }
+loadDrop().catch(() => { $("st-price").textContent = "could not read — refresh"; });
+</script>
+</body>
+</html>
