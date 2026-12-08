@@ -130,7 +130,7 @@
 const TOKEN   = "0x8baf3fe97cbffa5c4055b77a71de4194c55a8121";
 const SEADROP = "0x00005EA00Ac477B1030CE78506496e8C2dE24bf5";
 const FEE_RECIPIENT = "0x0000a26b00c1F0DF003000390027140000fAa719";
-const RPC = "https://mainnet.base.org";
+const RPCS = ["https://base.drpc.org", "https://mainnet.base.org"];
 const BASE_CHAIN_ID = 8453;
 
 const seadropAbi = [
@@ -144,12 +144,18 @@ let drop = null, account = null, qty = 1;
 const $ = id => document.getElementById(id);
 const fmtEth = wei => ethers.formatEther(wei);
 
+async function readChain(fn) {
+  let lastErr = null;
+  for (const url of RPCS) {
+    try { return await fn(new ethers.JsonRpcProvider(url)); }
+    catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
 async function loadDrop() {
-  const provider = new ethers.JsonRpcProvider(RPC);
-  const sd = new ethers.Contract(SEADROP, seadropAbi, provider);
-  const tk = new ethers.Contract(TOKEN, tokenAbi, provider);
-  drop = await sd.getPublicDrop(TOKEN);
-  const minted = await tk.totalSupply();
+  drop = await readChain(p => new ethers.Contract(SEADROP, seadropAbi, p).getPublicDrop(TOKEN));
+  const minted = await readChain(p => new ethers.Contract(TOKEN, tokenAbi, p).totalSupply());
   $("st-price").textContent = fmtEth(drop.mintPrice) + " ETH";
   $("st-minted").textContent = minted.toString() + " of 444";
   $("st-max").textContent = drop.maxTotalMintableByWallet.toString() + " per wallet";
@@ -222,7 +228,7 @@ $("q-minus").addEventListener("click", () => { if (qty > 1) { qty--; $("q-n").te
 $("q-plus").addEventListener("click", () => { const max = drop ? Number(drop.maxTotalMintableByWallet) : 10; if (qty < max) { qty++; $("q-n").textContent = qty; simulate(); } });
 
 if (!window.ethereum) { $("connect-box").classList.add("hidden"); }
-loadDrop().catch(() => { $("st-price").textContent = "could not read — refresh"; });
+loadDrop().catch(() => { for (const id of ["st-price","st-minted","st-max","st-window"]) $(id).textContent = "could not read — refresh"; });
 </script>
 </body>
 </html>
