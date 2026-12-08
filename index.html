@@ -109,6 +109,7 @@
   <h2>Why this page cannot rob you</h2>
   <ul>
     <li><b>One transaction, and it is the mint itself.</b> Your payment goes to OpenSea's own SeaDrop contract — <span class="mono">0x00005EA00Ac477B1030CE78506496e8C2dE24bf5</span> — never to a contract of ours that holds your money.</li>
+    <li><b>Where the money goes.</b> The drop's fee and the contract's payout are both set to the founder's own wallet — 0x4f9883c7331ba59a56360ffa3c332e0bc09029fc. OpenSea takes no cut of any mint here. It only earns its usual fee if an ape is later resold on OpenSea.</li>
     <li><b>No approvals.</b> This page never asks for token approvals, setApprovalForAll, signatures, or permits. A drainer needs one of those. We ask for none.</li>
     <li><b>The simulation runs first.</b> Before the mint button wakes, your exact transaction is test-run against the live chain and the result is shown above in plain words.</li>
     <li><b>The code is public.</b> Every line of this page is open at <a href="https://github.com/pixeldregsz-cmyk/aped-mint">github.com/pixeldregsz-cmyk/aped-mint</a> — read what the button does before you press it.</li>
@@ -128,7 +129,7 @@
 <script>
 const TOKEN   = "0x8baf3fe97cbffa5c4055b77a71de4194c55a8121";
 const SEADROP = "0x00005EA00Ac477B1030CE78506496e8C2dE24bf5";
-const FEE_RECIPIENT = "0x0000a26b00c1F0DF003000390027140000fAa719";
+const FEE_RECIPIENT = "0x4f9883c7331ba59a56360ffa3c332e0bc09029fc";
 const RPCS = ["https://base.drpc.org", "https://mainnet.base.org"];
 const SEL = { drop: "0xbc6a629c", mint: "0x161ac21f", supply: "0xa2309ff8" };
 
