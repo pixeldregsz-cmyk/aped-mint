@@ -7,41 +7,44 @@
 <meta name="description" content="Mint an ApEd agent ape on Base. One transaction, exact price read live from the chain, straight to OpenSea's SeaDrop contract. No approvals, ever.">
 <style>
   :root{
-    --yellow:#ffd21f; --ink:#171410; --paper:#131009; --red:#ff5a4d; --blue:#8fa8ff;
-    --card:#211c12; --cream:#f2ead8; --dim:#b9ac8f; --green:#9fd66a;
+    --gold:#c9a227; --gold2:#e8c766; --ink:#0b0906; --paper:#070503; --red:#e2483d; --blue:#e8c766;
+    --card:#1c130a; --cream:#f4ecd9; --dim:#b3a888; --green:#8fbf5f; --line:#4a3a20;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:Verdana,Geneva,Tahoma,sans-serif;background:var(--paper);color:var(--cream);line-height:1.55}
-  .hazard{height:18px;background:repeating-linear-gradient(45deg,var(--yellow) 0 22px,#000 22px 44px)}
-  header{background:var(--yellow);border-bottom:5px solid #000;padding:30px 18px 22px;text-align:center;color:var(--ink)}
-  header .kicker{font-weight:bold;letter-spacing:2px;text-transform:uppercase;font-size:13px}
-  header h1{font-size:clamp(34px,7vw,60px);margin:6px 0 4px;line-height:1.02;text-transform:uppercase}
+  body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--cream);line-height:1.55}
+  .hazard{height:14px;background:repeating-linear-gradient(45deg,var(--gold) 0 22px,#241708 22px 44px)}
+  header{background:linear-gradient(180deg,#2c1e0e,#140d05);border-bottom:3px solid var(--gold);padding:30px 18px 22px;text-align:center;color:var(--cream)}
+  header .kicker{font-family:Verdana,sans-serif;font-weight:bold;letter-spacing:2px;text-transform:uppercase;font-size:13px;color:var(--dim)}
+  header h1{font-size:clamp(34px,7vw,60px);margin:6px 0 4px;line-height:1.02;text-transform:uppercase;color:var(--gold2);text-shadow:0 0 22px rgba(232,199,102,.35)}
   header p.sub{font-size:clamp(15px,3vw,20px);max-width:680px;margin:8px auto 0}
   .wrap{max-width:760px;margin:0 auto;padding:0 16px 60px}
-  .card{background:var(--card);border:3px solid var(--yellow);border-radius:12px;padding:18px;margin:18px 0;box-shadow:6px 6px 0 #000}
-  .card.plain{border-color:#4a4230}
-  h2{font-size:clamp(22px,4.5vw,30px);text-transform:uppercase;margin:0 0 8px;line-height:1.15}
-  h3{font-size:17px;margin:14px 0 4px}
-  .stat{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed #4a4230;padding:8px 0;font-size:16px}
+  .card{background:linear-gradient(180deg,#241708,#170f06);border:2px solid var(--gold);border-radius:12px;padding:18px;margin:18px 0;box-shadow:0 16px 30px rgba(0,0,0,.7),inset 0 2px 3px rgba(255,235,180,.12)}
+  .card.plain{border-color:var(--line)}
+  h2{font-size:clamp(22px,4.5vw,30px);text-transform:uppercase;margin:0 0 8px;line-height:1.15;color:var(--gold2)}
+  h3{font-size:17px;margin:14px 0 4px;color:var(--cream)}
+  .stat{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:8px 0;font-size:16px}
   .stat:last-child{border-bottom:none}
-  .stat b{color:var(--yellow)}
+  .stat b{color:var(--gold2)}
   .big{font-size:19px}
   .small{font-size:13px;color:var(--dim)}
-  button{background:var(--yellow);color:var(--ink);font-family:inherit;font-weight:bold;font-size:19px;border:3px solid #000;border-radius:12px;padding:14px 22px;cursor:pointer;width:100%;box-shadow:4px 4px 0 #000}
+  button{background:linear-gradient(180deg,#e8c766,#b18c22 55%,#8a6d1f);color:#241a05;font-family:Verdana,Geneva,Tahoma,sans-serif;font-weight:bold;font-size:19px;border:2px solid #6d5513;border-radius:12px;padding:14px 22px;cursor:pointer;width:100%;box-shadow:0 8px 18px rgba(0,0,0,.7);text-shadow:0 1px 0 rgba(255,240,190,.6)}
+  button:hover{color:#14100a;background:linear-gradient(180deg,#ffe98a,#c9a227 55%,#a37f22)}
   button:disabled{opacity:.45;cursor:not-allowed}
-  button.ghost{background:transparent;color:var(--yellow);border-color:var(--yellow);box-shadow:none;font-size:16px}
+  button.ghost{background:transparent;color:var(--gold2);border-color:var(--gold);box-shadow:none;font-size:16px;text-shadow:none}
+  button.ghost:hover{background:rgba(201,162,39,.12);color:#ffe98a}
   .qty{display:flex;align-items:center;gap:14px;justify-content:center;margin:14px 0}
   .qty button{width:56px;height:56px;font-size:26px;padding:0}
-  .qty .n{font-size:30px;font-weight:bold;min-width:52px;text-align:center}
+  .qty .n{font-size:30px;font-weight:bold;min-width:52px;text-align:center;color:var(--gold2)}
   .sim{border:2px dashed var(--dim);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:15px}
   .sim.ok{border-color:var(--green);color:var(--green)}
   .sim.bad{border-color:var(--red);color:var(--red)}
-  a{color:var(--blue);font-weight:bold}
+  a{color:var(--gold2);font-weight:bold}
   .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
   ul{margin:8px 0 8px 20px;padding:0}
   li{margin:6px 0}
-  footer{border-top:5px solid #000;background:var(--yellow);padding:20px 18px;text-align:center;font-size:14px;color:var(--ink)}
-  footer a{color:#2743e0}
+  footer{border-top:3px solid var(--gold);background:linear-gradient(180deg,#140d05,#0b0703);padding:20px 18px;text-align:center;font-size:14px;color:var(--dim)}
+  footer a{color:var(--gold2)}
+  footer .small{color:var(--dim)!important}
   .hidden{display:none}
 </style>
 </head>
