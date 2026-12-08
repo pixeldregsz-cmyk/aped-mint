@@ -225,7 +225,7 @@ $("btn-install").addEventListener("click", () => location.href = "https://pixeld
 $("q-minus").addEventListener("click", () => { if (qty > 1) { qty--; $("q-n").textContent = qty; simulate(); } });
 $("q-plus").addEventListener("click", () => { const max = drop ? Number(drop.max) : 10; if (qty < max) { qty++; $("q-n").textContent = qty; simulate(); } });
 if (!window.ethereum) { $("connect-box").classList.add("hidden"); }
-loadDrop().catch(() => { for (const id of ["st-price","st-minted","st-max","st-window"]) $(id).textContent = "could not read \u2014 refresh"; });
+loadDrop().catch(e => { const msg = "could not read \u2014 " + (e && e.message ? e.message : "refresh"); for (const id of ["st-price","st-minted","st-max","st-window"]) $(id).textContent = msg; });
 </script>
 </body>
 </html>
